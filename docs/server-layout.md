@@ -4,11 +4,16 @@ Status: proposed 18 December 2026. Every program in the family follows this on a
 
 ## 1. The rules
 
-1. **One parent dataset per program**, on the server's main pool, mounted at **`/srv/<app>`**. Everything the program keeps on the server lives under it.
+1. **One parent dataset per program**, mounted at **`/srv/<app>`**. Everything the program keeps on the server lives under it.
 2. **The same standard datasets in every program** (§2), with the same names, settings and snapshots. A program adds its own data datasets beside them (§3).
-3. **A program never writes into another program's tree.** It reads another program only through that program's `event_folder` and read groups (`docs/event-folder.md`).
-4. **Each program installs itself** (owner, 18 December 2026). Its installer creates only its own datasets, accounts, groups and files, following this document, and adopts them if they already exist. The installer never touches another program's.
-5. **Everything is a file**, and the files are the record. A program's database is an index that can be rebuilt from its files where that is possible.
+3. **Which pool.** The server has one main pool.
+   - **Must** be on the main pool: every program's standard datasets (`config`, `db`, `logs`, `event_folder`) and `/srv/exports` (§4). One `zfs snapshot` command then catches every database and every config at one instant, so the programs agree after a restore (PLAN §4).
+   - **Should** be on the main pool: a program's own data datasets (§3). One **may** sit on another pool when its size forces it (Magvault D17). The cost:
+     - no instant ZFS block-clone exports from that pool, a normal copy instead;
+     - in a full backup, that pool gets its own moment, not the main pool's.
+4. **A program never writes into another program's tree.** It reads another program only through that program's `event_folder` and read groups (`docs/event-folder.md`). MagStudio's backup manager is the one exception, for snapshots only (§2).
+5. **Each program installs itself** (owner, 18 December 2026). Its installer creates only its own datasets, accounts, groups and files, following this document, and adopts them if they already exist. The installer never touches another program's.
+6. **Everything is a file**, and the files are the record. A program's database is an index that can be rebuilt from its files where that is possible.
 
 `/srv` is the place the Linux filesystem standard (FHS) gives to "data for services provided by this system". It is empty on a fresh Ubuntu. ZFS sets each dataset's mount point, so the paths are the same on every server whatever the pool is called.
 
@@ -18,15 +23,25 @@ Status: proposed 18 December 2026. Every program in the family follows this on a
 |---|---|---|---|---|
 | `<pool>/<app>` | `/srv/<app>` | nothing directly: the parent | `atime=off` | |
 | `<pool>/<app>/config` | `/srv/<app>/config` | the program's settings, lists, keys, and a copy of its system files (§5) | default | with `db` |
-| `<pool>/<app>/db` | `/srv/<app>/db` | its database, alone | `recordsize=16K`, `compression=lz4` | hourly: the restore points |
+| `<pool>/<app>/db` | `/srv/<app>/db` | its database, alone | `recordsize=16K`, `compression=lz4` | hourly: the restore points (below) |
 | `<pool>/<app>/logs` | `/srv/<app>/logs` | its daily log files | `compression=lz4` | none |
 | `<pool>/<app>/event_folder` | `/srv/<app>/event_folder` | what it publishes to others and accepts from them (`docs/event-folder.md`) | `acltype=posixacl`, `xattr=sa` | none |
 
-Snapshots are taken by the program's installed timer, named `<app>-auto-…`. A program never destroys a snapshot it did not make.
+**The program's own snapshots.** They are taken by the program's installed timer and named `<app>-auto-…`. A program's clean-up destroys only its own `<app>-auto-…` snapshots, never any other.
+
+**The `db` dataset, in every program** (from Magvault D16):
+- a snapshot every hour; 48 hourly and 30 daily kept;
+- the program's health file and dashboard show amber when the newest is older than 2 hours, and red when it is older than 25 hours.
+
+A program's own data datasets set their own rule (§3).
+
+**MagStudio's snapshots.** The backup manager (PLAN §4) may snapshot, send and receive every program's datasets.
+- Its snapshots are named `magstudio-…`. It only ever destroys its own.
+- It puts a ZFS hold (`zfs hold`) on the snapshot it needs as the base of the next incremental send. No clean-up can then delete it, an admin's included.
 
 ## 3. A program's own data
 
-Beside the standard datasets, a program adds what its job needs. Each is one dataset, with settings that suit its data.
+Beside the standard datasets, a program adds what its job needs. Each is one dataset, with settings that suit its data and its own snapshot rule. It should be on the main pool, and may sit on another pool when its size forces it (§1, rule 3).
 
 | Program | Its own datasets |
 |---|---|
@@ -36,6 +51,8 @@ Beside the standard datasets, a program adds what its job needs. Each is one dat
 | MagStudio | the backup manager's settings and records, in its `config` and `db` |
 
 Large media datasets use `recordsize=1M`; databases `16K`.
+
+Magvault's `mags` may sit on another pool (Magvault D17). Its mags never change after commit, and its after-restore step reconciles them, so a separate moment for that pool in a full backup is acceptable.
 
 ## 4. Shared exports (direction, not locked)
 
@@ -49,7 +66,7 @@ The owner's direction on 18 December 2026: a shared export point, with each prog
 
 - `<pool>/exports` is the one family-level dataset. The first program to install creates it. Nothing writes in it directly.
 - Each program creates and writes only its own `exports/<app>` dataset, with its own group for the people who may take from it (Magvault: `magvault-bins`).
-- It is on the same pool as the media, so a program can export with a ZFS block clone: instant, no extra space, still a separate copy.
+- It is on the main pool (§1, rule 3). A program whose media are on the main pool too can export with a ZFS block clone: instant, no extra space, still a separate copy. From media on another pool, the export is a normal copy.
 - Samba is set up by the server's admin (Magvault `docs/sop/samba-exports.md`). The program's own data, database and archive are never shared, by Samba or NFS.
 
 **Open:** one share for all programs, or a share per program.
@@ -69,9 +86,14 @@ Only what the operating system requires lives outside the pool, always with the 
 
 **System files travel.** Each program keeps a copy of everything it puts outside the pool in its `config` dataset (Magvault D18). A restored pool can then rebuild the server.
 
-## 6. After a restore
+## 6. After a restore, or on a new server
 
-Every program provides one command that brings it back into agreement with its files after its datasets have been restored from a snapshot (Magvault: `magvault reconcile --after-restore`). The backup manager runs them in a fixed order: Magvault first, then the programs that read it.
+Every program provides two commands:
+
+1. **`<app> install --adopt`**: puts back its system files from the copy in its `config` dataset (§5). It resets ownership on its own datasets where the new machine's user and group numbers differ from the recorded ones (Magvault D19).
+2. **Its after-restore command**: brings its database back into line with its files (Magvault: `magvault reconcile --after-restore`, Magvault D15).
+
+The backup manager receives the datasets, then runs both commands for each program in a fixed order: Magvault first, then the programs that read it. Adopting stays inside each program, because each program installs itself (§1, rule 5). MagStudio never needs to know any program's accounts.
 
 ## 7. Vitalstatistix: a standalone member
 

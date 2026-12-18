@@ -6,8 +6,8 @@ How a program in the family publishes data to other programs, and accepts data b
 
 ## 1. Rules
 
-1. **The owning program writes everything in it**, except `imports/`, the one place others may write.
-2. **One subfolder per purpose and audience**, each with its own group. Permissions decide who reads what. A program can publish the same data at several levels: one copy for general readers, a fuller one for a trusted program.
+1. **The owning program writes everything in it**, except `imports/` and each sender's own `inbox/<sender>/`, the only places others may write.
+2. **One subfolder per purpose and audience**, each with its own group. Permissions decide who reads what. A program can publish the same data at several levels: one copy for general readers, a fuller one for a trusted program and the owner's own clients (§7).
 3. **Files only.** No sockets, no servers. A reader that wants something reads a file. A reader on another machine copies the files (read-only rsync over SSH, with a key that allows only the folders it needs).
 4. **Atomic.** A file appears whole or not at all: written to a hidden temporary name in the same folder, synced, then renamed. A reader never sees half a file.
 5. **Versioned formats.** Each file starts with `format: <app>-<thing>/<N>`, or is a SQLite file with a `meta` table naming its format. Within `/N` things may be added, never removed or changed in meaning.
@@ -20,18 +20,21 @@ How a program in the family publishes data to other programs, and accepts data b
 /srv/<app>/event_folder/
   events/        <app>-scripts    one file per event: what happened (outgoing)
   imports/       <app>-scripts    files from other programs: suggestions (incoming; a person applies them)
+  inbox/<sender>/                 requests from one sender (incoming; the owner applies them by rule, §5)
+  answers/<sender>/               the owner's answer to each of that sender's requests (outgoing)
   readers/       <app>-readers    published data for any reading program (e.g. a database copy)
-  <program>/     <app>-<program>  published data for one trusted program, at its level
+  <program>/     <app>-<program>  published data for one trusted program and the owner's clients, at its level
   health         → /run/<app>/health   a link, for finding it (optional, open)
 ```
 
 Magvault's, as planned:
 - `events/`: Magvault D29;
 - `imports/`: D31;
+- `inbox/` and `answers/`: D42;
 - `readers/`: the catalogue `magvault-catalogue/1` without people's names, and `share.txt`;
-- `library/`: a fuller catalogue for the Library.
+- `library/`: a fuller catalogue for the Library and Magvault's own clients.
 
-See Magvault D36 and `docs/app-access.md`.
+See Magvault D36, D41, D42 and `docs/app-access.md`.
 
 ## 3. Events
 
@@ -46,13 +49,51 @@ See Magvault D36 and `docs/app-access.md`.
 - **A person applies an import.** Imports only add, never replace what a person entered.
 - An applied import, or one older than 30 days, is deleted.
 
-## 5. Published data
+## 5. Inboxes and answers
+
+Proposed 18 December 2026, from Magvault D42. An import is a suggestion that a person applies. A request in an inbox is applied by the owner **by rule**, and gets an answer.
+
+- **`inbox/<sender>/`**: one sender's requests. **`answers/<sender>/`**: the owner's answer to each one.
+- **`<sender>`** is the folder name. It is one of:
+  - a client's key label (the gate writes only to that key's folder);
+  - a program's account;
+  - a fixed role, such as `producer` or `admin`.
+- **The sender comes from the folder or the file's owner, never from the content.**
+- A folder for privileged actions is writable only by the owning program's own account.
+- Bulk data, such as uploaded media, does not go through the inbox. (Magvault's card uploads stay on its `mags` dataset.)
+
+## 6. The inbox drop format
+
+The same for every program. Each program keeps its own actions and fields.
+
+**A request**
+- One request is one UTF-8 file, `<request id>.req`. The id is a random UUID.
+- It is written as `.tmp`, then renamed (§1, rule 4).
+- One `key: value` per line, in this order:
+  1. `format: <app>-request/<N>`;
+  2. `seq:` the sender's running number. The owner applies a sender's requests lowest first;
+  3. `request_id:`;
+  4. `action:`;
+  5. then the action's fields.
+- A repeatable field takes one line per value, in order.
+- A field that changes a shared value sends its id, never its name.
+
+**The answer**
+- `<request id>.result` in `answers/<sender>/`.
+- Its lines: `format: <app>-outcome/1`, `status: ok` or `status: refused`, and `message:`.
+- The request file is removed once it is answered.
+
+## 7. Published data
 
 - A database is never read live by another program: its schema is the owner's and changes with the owner's phases, and a reader could lock it. The owner publishes **a copy at a stable, versioned schema** instead.
+- **Two levels** (Magvault D42):
+  - a general copy in `readers/`, with no names of people;
+  - a fuller copy for a trusted program and the owner's own clients (Magvault: `library/`).
+- The lists that clients pick from (value lists, people, locations, species, claims) travel as tables in the copy.
 - The copy is rebuilt within seconds of a change and replaced whole. Readers open it read-only and immutable (`mode=ro&immutable=1`), so they take no locks.
 - Large data, such as media, is not copied into the event folder. The published data gives paths, and the reader reads the files where they are, through a read group with a read-only ACL (Magvault D36).
 
-## 6. Open (owner)
+## 8. Open (owner)
 
 - Whether `imports/` sits inside the event folder, being the one place others write, or in its own dataset beside it. (Proposed: inside.)
 - Whether the event folder holds a link to the health file. (The health file itself stays in `/run/<app>/health`, as Vitalstatistix's locked spec requires.)

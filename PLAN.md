@@ -36,7 +36,11 @@ Each program's own plan then points to them (Magvault's D17, D29, D31, D36 and D
 
 Export and import of the whole family's data, built on ZFS, and possible because every program uses the same layout. MagStudio does not need to know a program's insides: only the layout.
 
-**One moment for every program.** Every program's datasets are snapshotted in one `zfs snapshot` command, which is atomic. All databases are captured at the same instant, so after a restore the programs agree with each other (the Library's index matches Magvault's catalogue). Each SQLite database is restored as after a power cut, which SQLite handles safely.
+**One moment for every program, on the main pool.** Every program's standard datasets are on the main pool (`docs/server-layout.md` §1, rule 3). They are snapshotted in one `zfs snapshot` command, which is atomic. All databases and configs are captured at the same instant, so after a restore the programs agree with each other (the Library's index matches Magvault's catalogue). Each SQLite database is restored as after a power cut, which SQLite handles safely.
+
+A program's data dataset on another pool gets that pool's own moment in a full backup. For Magvault's mags this is acceptable: they never change after commit, and the after-restore step reconciles them.
+
+**Its snapshots.** Named `magstudio-…`; MagStudio only ever destroys its own. It holds (`zfs hold`) the base of the next incremental send, so no clean-up can delete it (`docs/server-layout.md` §2).
 
 **Two kinds of backup**
 
@@ -54,22 +58,24 @@ Magvault's mags are already protected by its zmags. A full backup is not a repla
 
 **Restore (import)**
 1. MagStudio receives the datasets onto the pool.
-2. It runs each program's **after-restore command** in a fixed order: Magvault first (`magvault reconcile --after-restore`, Magvault D15), then the others.
+2. For each program in a fixed order, Magvault first, it runs:
+   1. `<app> install --adopt`: the program puts back its system files and resets ownership on its own datasets (Magvault D19);
+   2. the program's **after-restore command** (Magvault: `magvault reconcile --after-restore`, Magvault D15).
 
-`docs/server-layout.md` makes the after-restore command part of what each program provides.
+`docs/server-layout.md` §6 makes both commands part of what each program provides. MagStudio never needs to know any program's accounts.
 
 **System files travel with the data.** Each program keeps a copy of its system files (sshd blocks, sudoers rules, units, accounts and groups) in its own `config` dataset, as Magvault already plans (Magvault D18). A backup then carries everything needed to rebuild the server.
 
 **Root work.** Sends, receives and snapshots need root. MagStudio has its own root helper, with the sudo password every time, like Magvault's. It writes a health file (`/run/magstudio/health`, `app-health/1`). A missed or failed backup is a problem line there, so Vitalstatistix reports it.
 
-**What moves from Magvault.** Magvault planned a system-file copy (D18) and adopting a moved pool (D19). As family features, these belong in MagStudio. Magvault keeps only its own after-restore step.
+**Nothing moves from Magvault.** Magvault's system-file copy (D18) and adopting a moved pool (D19) stay in Magvault, because each program installs itself (decided 2026-12-18). Every program provides the same adopt step (`docs/server-layout.md` §6), and MagStudio only runs it. (Proposed by Magvault's side, 18 December 2026; this replaces the earlier proposal to move D18 and D19 here.)
 
 ## 5. Open points (for the owner)
 
 1. **Backup scope to start:** state backups only, or full backups from the beginning?
 2. **Backup targets:** a backup drive, a second server, or both? Is there a second server?
 3. **Automatic:** state backups on a schedule (daily, and before every upgrade), or only when started by hand?
-4. **Magvault's D18 and D19** moving to MagStudio: agreed?
+4. **Magvault's D18 and D19:** keep them in Magvault, with every program providing `<app> install --adopt`, and MagStudio only running it (proposed, §4)? This replaces the earlier proposal to move them to MagStudio.
 5. **Shared exports:** one dataset and one Samba share with a folder per program (`docs/server-layout.md` §4), or each program its own share?
 6. **The event folder:** whether imports sit inside it, and whether it holds a link to the health file (`docs/event-folder.md`).
 7. **The master menu:** where it runs (the server console, clients, both), and whether it is a terminal screen like Magvault's.

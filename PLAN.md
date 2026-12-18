@@ -1,0 +1,75 @@
+# MagStudio plan
+
+Written 18 December 2026, when the repository was created. This plan is the record: when the owner decides something, it is written here with its date.
+
+## 1. Purpose
+
+Several programs, each with one job, run on the same servers (Magvault, MagPlay, Vitalstatistix, the Library to come). Without a shared plan each one would put its files, accounts and services wherever it liked. MagStudio holds the rules they share, then the tools that work across all of them.
+
+The owner's words on 18 December 2026: "I don't want files all over the place." And: MagStudio keeps "all the docs and guides that keep the family together", and is later used "to build a master menu to tie everything together".
+
+## 2. Decided
+
+| Date | Decision |
+|---|---|
+| 2026-12-18 | MagStudio is the family's home repository: shared documents first, then the backup manager, then the master menu. |
+| 2026-12-18 | Every program in the family lives next to Magvault and keeps its data in **the same structure** (`docs/server-layout.md`). |
+| 2026-12-18 | **Each program installs itself**: it creates only its own datasets, accounts and files, following `docs/server-layout.md`. There is no shared installer. |
+| 2026-12-18 | Exports: a **shared export point** with a folder per program is the direction (owner: "maybe a shared export point but things drop in different subfolders"). Not locked. |
+| 2026-12-18 | Published data between programs goes through each program's **`event_folder`** (the owner's name). |
+| 2026-12-18 | The project list (`project-scope-features.md`) moves here from `odofad/database`. |
+
+## 3. Stages
+
+**Stage 1: the documents.** Settle and lock:
+- `docs/server-layout.md`;
+- `docs/event-folder.md`;
+- `docs/design-principles.md`.
+
+Each program's own plan then points to them (Magvault's D17, D29, D31, D36 and D38). A document is locked when the owner says so. Until then it is "Proposed".
+
+**Stage 2: the backup manager.** The first real feature. See section 4.
+
+**Stage 3: the master menu.** One screen that shows the family's programs on this machine, their health (from their health files) and opens each one. Its design comes after stage 2; nothing about it is decided yet.
+
+## 4. The backup manager (proposed 18 December 2026)
+
+Export and import of the whole family's data, built on ZFS, and possible because every program uses the same layout. MagStudio does not need to know a program's insides: only the layout.
+
+**One moment for every program.** Every program's datasets are snapshotted in one `zfs snapshot` command, which is atomic. All databases are captured at the same instant, so after a restore the programs agree with each other (the Library's index matches Magvault's catalogue). Each SQLite database is restored as after a power cut, which SQLite handles safely.
+
+**Two kinds of backup**
+
+| Kind | What | Size | When |
+|---|---|---|---|
+| **State** | every program's `config` and `db` datasets | small (GB) | often: on a schedule, and before an upgrade |
+| **Full** | state plus the data datasets (Magvault's `mags` and `proxies`, the Library's index, …) | large (TB) | rarely: moving to new hardware, a standby server |
+
+Magvault's mags are already protected by its zmags. A full backup is not a replacement for them.
+
+**Targets**
+- A **backup drive**: a USB drive or small pool with ZFS. `zfs send` / `zfs receive`, incremental after the first, checksummed.
+- **Another server** over SSH: the same sends, keeping a standby an hour or a day behind.
+- A **file**: a send stream saved on any disk. The last resort: simple to carry, all-or-nothing to restore.
+
+**Restore (import)**
+1. MagStudio receives the datasets onto the pool.
+2. It runs each program's **after-restore command** in a fixed order: Magvault first (`magvault reconcile --after-restore`, Magvault D15), then the others.
+
+`docs/server-layout.md` makes the after-restore command part of what each program provides.
+
+**System files travel with the data.** Each program keeps a copy of its system files (sshd blocks, sudoers rules, units, accounts and groups) in its own `config` dataset, as Magvault already plans (Magvault D18). A backup then carries everything needed to rebuild the server.
+
+**Root work.** Sends, receives and snapshots need root. MagStudio has its own root helper, with the sudo password every time, like Magvault's. It writes a health file (`/run/magstudio/health`, `app-health/1`). A missed or failed backup is a problem line there, so Vitalstatistix reports it.
+
+**What moves from Magvault.** Magvault planned a system-file copy (D18) and adopting a moved pool (D19). As family features, these belong in MagStudio. Magvault keeps only its own after-restore step.
+
+## 5. Open points (for the owner)
+
+1. **Backup scope to start:** state backups only, or full backups from the beginning?
+2. **Backup targets:** a backup drive, a second server, or both? Is there a second server?
+3. **Automatic:** state backups on a schedule (daily, and before every upgrade), or only when started by hand?
+4. **Magvault's D18 and D19** moving to MagStudio: agreed?
+5. **Shared exports:** one dataset and one Samba share with a folder per program (`docs/server-layout.md` §4), or each program its own share?
+6. **The event folder:** whether imports sit inside it, and whether it holds a link to the health file (`docs/event-folder.md`).
+7. **The master menu:** where it runs (the server console, clients, both), and whether it is a terminal screen like Magvault's.

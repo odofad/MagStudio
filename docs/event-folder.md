@@ -6,7 +6,7 @@ How a program in the family publishes data to other programs, and accepts data b
 
 ## 1. Rules
 
-1. **The owning program writes everything in it**, except `imports/` and each sender's own `inbox/<sender>/`, the only places others may write.
+1. **The owning program writes everything in it**, except `imports/`, each sender's own `inbox/<sender>/` and the creating of a claim in `claims/` (§8). These are the only places others may write.
 2. **One subfolder per purpose and audience**, each with its own group. Permissions decide who reads what. A program can publish the same data at several levels: one copy for general readers, a fuller one for a trusted program and the owner's own clients (§7).
 3. **Files only.** No sockets, no servers. A reader that wants something reads a file. A reader on another machine copies the files (read-only rsync over SSH, with a key that allows only the folders it needs).
 4. **Atomic.** A file appears whole or not at all: written to a hidden temporary name in the same folder, synced, then renamed. A reader never sees half a file.
@@ -22,6 +22,7 @@ How a program in the family publishes data to other programs, and accepts data b
   imports/       <app>-scripts    files from other programs: suggestions (incoming; a person applies them)
   inbox/<sender>/                 requests from one sender (incoming; the owner applies them by rule, §5)
   answers/<sender>/               the owner's answer to each of that sender's requests (outgoing)
+  claims/                         one file per claimed thing: who is working on it (optional, §8)
   readers/       <app>-readers    published data for any reading program (e.g. a database copy)
   <program>/     <app>-<program>  published data for one trusted program and the owner's clients, at its level
   health         → /run/<app>/health   a link, for finding it (optional, open)
@@ -31,6 +32,7 @@ Magvault's, as planned:
 - `events/`: Magvault D29;
 - `imports/`: D31;
 - `inbox/` and `answers/`: D42;
+- `claims/`: the claimbox, one file per claimed mag (D41);
 - `readers/`: the catalogue `magvault-catalogue/1` without people's names, and `share.txt`;
 - `library/`: a fuller catalogue for the Library and Magvault's own clients.
 
@@ -80,7 +82,12 @@ The same for every program. Each program keeps its own actions and fields.
 
 **The answer**
 - `<request id>.result` in `answers/<sender>/`.
-- Its lines: `format: <app>-outcome/1`, `status: ok` or `status: refused`, and `message:`.
+- Its lines: `format: <app>-outcome/1`, `status:`, and `message:`.
+- `status:` is one of three words (the third from Magvault D45, 19 December 2026):
+  - `ok`: done;
+  - `refused`: the request broke a rule. The sender can change it;
+  - `failed`: not the sender's fault (a disk, a tool, a database busy for minutes).
+- A reader takes any word but `ok` as not done, and shows the message. So a word can be added within `/1`.
 - The request file is removed once it is answered.
 
 ## 7. Published data
@@ -93,7 +100,20 @@ The same for every program. Each program keeps its own actions and fields.
 - The copy is rebuilt within seconds of a change and replaced whole. Readers open it read-only and immutable (`mode=ro&immutable=1`), so they take no locks.
 - Large data, such as media, is not copied into the event folder. The published data gives paths, and the reader reads the files where they are, through a read group with a read-only ACL (Magvault D36).
 
-## 8. Open (owner)
+## 8. Claims
+
+Proposed 20 December 2026, from Magvault D41. Optional: for a program where one person at a time works on a thing (Magvault: one logger per mag).
+
+- **`claims/`** holds one file per claimed thing, `<name>.claim` (`<app>-claim/<N>`): who holds it, since when, and until when.
+- **The filesystem is the referee.** A claim is made by creating its file only if it does not exist yet. The first wins. Claims work while the owning program is stopped.
+- **A claim is a lease.** It runs out by the server's clock, never a client's. The holder renews it while it works.
+- The owner applies a change that needs a claim only from the claim's holder. It only reads the claim file.
+- Clearing a claim by hand is deleting its file.
+- Reading programs read `claims/` directly; the published copy carries the claims too (§7).
+
+Magvault's lease is 4 hours by default, renewed every 15 minutes; expired files move to `claims/expired/`.
+
+## 9. Open (owner)
 
 - Whether `imports/` sits inside the event folder, being the one place others write, or in its own dataset beside it. (Proposed: inside.)
 - Whether the event folder holds a link to the health file. (The health file itself stays in `/run/<app>/health`, as Vitalstatistix's locked spec requires.)

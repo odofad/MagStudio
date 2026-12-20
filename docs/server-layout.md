@@ -31,7 +31,8 @@ Status: proposed 18 December 2026. Every program in the family follows this on a
 
 **The `db` dataset, in every program** (from Magvault D16):
 - a snapshot every hour; 48 hourly and 30 daily kept;
-- the program's health file and dashboard show amber when the newest is older than 2 hours, and red when it is older than 25 hours.
+- the program's dashboard shows amber when the newest is older than 2 hours, and red when it is older than 25 hours.
+- **Open:** what the health file says. `app-health/1` has only `ok` and `problem`, with no amber, and a problem line may not hold a time or a count. Proposed: nothing at amber; at red, one fixed problem line (`db snapshot too old`).
 
 A program's own data datasets set their own rule (§3).
 
@@ -79,10 +80,16 @@ Only what the operating system requires lives outside the pool, always with the 
 |---|---|
 | The program | `/usr/bin/<app>`, `/usr/lib/<app>/` (helpers) |
 | System settings | `/etc/<app>/`: the pointer to the config dataset and the helper's own settings, root owned |
-| Health file | `/run/<app>/health` (`app-health/1`, Vitalstatistix `docs/app-health.md`), from systemd's `RuntimeDirectory=<app>` |
+| Health file | `/run/<app>/health` (`app-health/1`, Vitalstatistix `docs/app-health.md`), from systemd's `RuntimeDirectory=<app>`, registered in `/etc/stix/apps.d/<app>`. For a program with a service that stays running (below) |
 | Services | systemd units named `<app>-<part>.service` / `.timer` |
 | Accounts and groups | the program's own account `<app>`; groups `<app>-<purpose>` (`magvault-readers`, `magvault-bins`, …) |
 | Sudoers | one file, `/etc/sudoers.d/<app>`, for one root helper with the password every time |
+
+**Who writes a health file.** A program with a service that stays running on a server (Magvault's serve). The folder goes when the service stops, so a stopped service reads as "not updating", which is right. MagPlay writes none: it is a program others start. Vitalstatistix writes none: it is the monitor.
+
+**Open: a tool that only runs now and then** (MagStudio's backup manager). `/run/<app>/` from `RuntimeDirectory=` is removed when the run ends, and `/run` is emptied at every boot, so its health file would read as "not updating" between runs. Vitalstatistix's spec lets the file live anywhere. Proposed: such a tool keeps its health file in its `logs` dataset (`/srv/<app>/logs/health`) and registers that path. Owner's to decide (PLAN §5).
+
+**More accounts.** A program may need more than one account (Magvault: `magvaultclient` for uploads, `magvaultreader` for reader keys, `mg_<label>` per key from its Phase 10). Each is the program's own, made by its installer and recorded in its system-file copy.
 
 **System files travel.** Each program keeps a copy of everything it puts outside the pool in its `config` dataset (Magvault D18). A restored pool can then rebuild the server.
 
@@ -98,10 +105,24 @@ The backup manager receives the datasets, then runs both commands for each progr
 ## 7. Vitalstatistix: a standalone member
 
 Vitalstatistix is the monitor: it has to keep working when the rest is broken. It also runs on machines that are not family servers: clients, other boxes, machines without ZFS. So:
-- It follows the conventions that cost it nothing: the names in §5, the health-file convention (its own spec), and the design principles.
+- It follows the conventions that cost it nothing: the health-file convention (its own spec) and the design principles.
+- Its names are its own, as built and released (0.1.3), and stay:
+  - the program and package are `stix`: `/usr/bin/stix`, `/usr/lib/stix/`, `/etc/stix/`;
+  - the hub's account is `vitals`;
+  - the collector runs from cron (`/etc/cron.d/stix`), not a systemd timer;
+  - its data is in `/var/lib/stix/` and, on the hub, `/var/server-status/`; its role is in `/etc/default/stix`.
 - It never depends on the family: not on `/srv`, ZFS, MagStudio or any other program.
-- On a family server, data it keeps may sit under `/srv/vitalstatistix/`. That is optional.
+- On a family server, data it keeps may sit under `/srv/stix/`. That is optional, and today it keeps nothing there. A hub holds no state worth a backup: it can be replaced by setting up another one (its design philosophy).
 
 ## 8. Clients
 
 A client (a field laptop, a logger's workstation) does not need ZFS. Programs keep their client data under the user's XDG folders (`~/.config/<app>`, `~/.local/state/<app>`, `~/.cache/<app>`), or under a configured staging path for media (Magvault's `staging`). The server layout above does not apply to clients.
+
+**Clients that share** (proposed 20 December 2026, from Magvault D41). The client layout is MagStudio's to write.
+- A client program follows the same rules as on the server: its own files only, and others read what it publishes.
+- Magvault's client holds a copy of the published catalogue, its own pending requests (its outbox) and a proxy cache.
+- A sister client on the same machine (the Library's, to come) reads Magvault's catalogue copy and proxy cache, and does not fetch its own.
+- The client publishes where these are, as the server does (`share.txt`).
+- MagPlay keeps only its window's size and its log, in `~/.local/state/magplay/`. It plays the local path its host gives it.
+
+**Open:** the exact folders for the catalogue copy, the outbox and the proxy cache, and where a sister client finds `share.txt`. To be settled with Magvault's side before its Phase 8.

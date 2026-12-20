@@ -14,6 +14,8 @@ Every copy of irreplaceable data is checked against a hash taken when the data w
 ## 4. Terminal-first, keyboard-driven
 Every program can be used fully from a terminal with the keyboard. A mouse-first front end may come later, beside the terminal one, never instead of it. People type into fields and pickers, never commands into the program.
 
+**Open (owner):** MagPlay is a window, not a terminal program. Proposed wording: a program that shows pictures (MagPlay) is keyboard-driven and is driven by a terminal program; it needs no terminal screen of its own.
+
 ## 5. Unix users, not application accounts
 No program has its own logins. Programs run as their own system accounts; people and other programs are identified by Unix accounts and SSH keys. Root work goes through one root helper per program, with the sudo password every time. No passwords in files, logs or reports.
 

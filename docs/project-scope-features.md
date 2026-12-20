@@ -1,6 +1,6 @@
 # Project scope features
 
-Moved here from `odofad/database` on 18 December 2026; this is now its home. Updated on the move with Magvault's decisions of the same day (D35–D39).
+Moved here from `odofad/database` on 18 December 2026; this is now its home. Updated on the move with Magvault's decisions of the same day (D35–D39), and on 20 December 2026 with D36, D41 and D42.
 
 Features taken out of Magvault's plan on 18 December 2026, so that Magvault stays an archive: keep mags safe, findable and handed out. Each feature here is built as a sister project (Vitalstatistix, or another project of its own) that works **beside** Magvault, never inside it.
 
@@ -13,22 +13,24 @@ Each section keeps the design that was decided for Magvault (the `D` numbers are
 | Machine health over time: ZFS, SMART, load, memory, GPU, failed services, logins, updates (Magvault's dropped telemetry file, section 6) | **Vitalstatistix** (`odofad/Vitalstatistix`), built |
 | Client status: online or not, last seen, IPs, ping (part of section 1) | **Vitalstatistix**: its Servers pane, for every machine that runs its collector |
 | Client deploy, hardening, WireGuard gateway (rest of section 1) | No project yet. Vitalstatistix sets each machine up where it stands and never handles a password, on purpose; this does not belong in it |
-| Workbees, transcripts, species tagging (sections 2–4) | No project yet: a media-processing sister project. `wildlife-pipeline/` in this repo (the photo catalogue) is the nearest start |
+| Workbees, transcripts, species tagging (sections 2–4) | No project yet: a media-processing sister project. `wildlife-pipeline/` in `odofad/database` (the photo catalogue) is the nearest start |
 | Mouse-first desktop client (section 5) | No project yet |
 | Library: search, playback, clip lists, editors, the client Library (section 7) | **The Library sister project** (not started), tying in with Magvault |
-| Playback window: frame-accurate clip player that other programs drive (Magvault's Logging first, then the Library) | **MagPlay** (`odofad/MagPlay`), planned 18 December 2026: Rust, FFmpeg, `wgpu` (Vulkan), protocol `magplay/1`. Shared by Magvault and its sisters |
+| Playback window: frame-accurate clip player that other programs drive (Magvault's Logging first, then the Library) | **MagPlay** (`odofad/MagPlay`), planned 18 December 2026, being built: Rust, FFmpeg, `wgpu` (Vulkan), protocol `magplay/1`. Shared by Magvault and its sisters |
 | Family-wide rules (server layout, event folder, design principles), the backup manager for every program's data, the master menu | **MagStudio** (`odofad/MagStudio`), started 18 December 2026 |
 
 ## What a sister project can rely on
 
-Magvault gives outside tools five things. None of them needs code in Magvault for a new sister project:
+Magvault gives outside tools seven things. None of them needs code in Magvault for a new sister project:
 
 | Interface | What it is | Where it is specified |
 |---|---|---|
-| Event files (D29) | Magvault writes one small file per event into its events folder (from Phase 8 `event_folder/events/`, MagStudio `docs/event-folder.md`) (mode 0640, group `magvault-scripts`). Events: `mag-committed`, `proxies-done`, `mag-logged`, `zmag-copy-done`, `export-started`, `problem` (`encode-failed`, `copy-failed`, `integrity`, `drive-failing`, `path-down`). Each carries the mag and its paths. Magvault never runs a script and never waits for one. | magvault `docs/formats.md` (`magvault-event/1`), PLAN.md D29 |
+| Event files (D29) | Magvault writes one small file per event into its events folder (from Phase 8 `event_folder/events/`, MagStudio `docs/event-folder.md`) (mode 0640, group `magvault-scripts`). Events: `mag-committed`, `proxies-done`, `mag-logged`, `zmag-copy-done`, `export-started`, `problem` (`encode-failed`, `copy-failed`, `integrity`, `drive-failing`, `path-down`). Planned with Phase 8: `mag-claimed`, `mag-released`, `claim-expired`, `claim-cleared` (D41), `mag-pulled` (D36), `export-done`, `export-removed` (D38). Each carries the mag and its paths. Magvault never runs a script and never waits for one. | magvault `docs/formats.md` (`magvault-event/1`), PLAN.md D29 |
 | Import files (D31) | The only way back in. A sister writes a strict file into the `imports:` folder (`magvault-import/1`), naming a mag, items and values (`animal` from the species catalogue; `behaviour` and `tag` were dropped by D39) with a confidence. A person applies it in Logging: values are only added, never replace what a person logged. | PLAN.md D31 |
 | The command line | Every screen action has a `magvault` command (`magvault help`), for reading status and sending requests. | magvault `docs/tui-cli-parity.md` |
 | Read access (D36) | A program's account in `magvault-readers` reads mags, proxies and exports read-only (ACL), and a published catalogue (`magvault-catalogue/1`) instead of the live database. A remote program copies the same files with read-only rsync over SSH (on the owner's go). | magvault `docs/app-access.md` |
+| Requests and answers (D42) | From Phase 8: a program with the right writes a request file into its own `event_folder/inbox/<sender>/` (for example a pull request for a cold mag, D36) and reads the answer in `answers/<sender>/`. Applied by rule, not by a person. | PLAN.md D42, MagStudio `docs/event-folder.md` §5–6 |
+| Claims (D41) | From Phase 8: `event_folder/claims/` says who is logging which mag. Readers read it directly. | PLAN.md D41 |
 | Plain files | Mags (`YYYYMMDD_<uuid>/`; from Phase 7 `YYYYMMDD_<Location>_<Camera>_<uuid>/`, D37), `magcard.txt` (manifest and logging), ASC MHL, the 320p proxies under `proxies/`, export cards. A sister reads them; it never writes into Magvault's roots. | PLAN.md D23, "Directory layout (locked)" |
 
 Read-only access for scripts and programs is Magvault D36 (proposed): the group `magvault-readers`, and for a program on another machine a reader key with read-only rsync (on the owner's go).
@@ -109,9 +111,9 @@ A workbee is a machine that runs jobs one at a time. It owns neither the databas
 
 ## 4. Species tagging (SpeciesNet)
 
-*Covered:* no project yet; `wildlife-pipeline/` is the photo side.
+*Covered:* no project yet; `wildlife-pipeline/` in `odofad/database` is the photo side.
 
-Already outside Magvault in the plan (D29, D30, D31): SpeciesNet on the CUDA machine (eagle) reacts to `proxies-done`, decides from the event's project whether it wants the mag, and offers animals as an import file within Magvault's fixed species catalogue (D39). See also `wildlife-pipeline/TECHNICAL.md` in this repo (the photo catalogue).
+Already outside Magvault in the plan (D29, D30, D31): SpeciesNet on the CUDA machine (eagle) reacts to `proxies-done`, decides from the event's project whether it wants the mag, and offers animals as an import file within Magvault's fixed species catalogue (D39). See also `wildlife-pipeline/TECHNICAL.md` in `odofad/database` (the photo catalogue).
 
 Open in Magvault: Courage confirms which SpeciesNet release and list file `species.txt` is made from, and how its names map to the stored spelling (D28).
 

@@ -11,8 +11,8 @@ Each program in the family does one job and lives in its own repository. MagStud
 | Program | Repository | Job | State |
 |---|---|---|---|
 | **Magvault** | `odofad/magvault` | The camera-media archive: ingest cards, keep mags safe on ZFS and zmags, log the absolutes, export whole mags | Phases 0–5 built |
-| **MagPlay** | `odofad/MagPlay` | A light, frame-accurate video player that other programs drive (protocol `magplay/1`) | Planned, being built |
-| **Vitalstatistix** (stix) | `odofad/Vitalstatistix` | Machine health and app health for every machine; a **standalone member** (see `docs/server-layout.md`) | Built |
+| **MagPlay** | `odofad/MagPlay` | A light, frame-accurate video player that other programs drive (protocol `magplay/1`) | Being built: milestone M1 (video) |
+| **Vitalstatistix** (stix) | `odofad/Vitalstatistix` | Machine health and app health for every machine; a **standalone member** (see `docs/server-layout.md`) | Built: 0.1.3 |
 | **The Library** | not started | Finding and watching footage, clip lists, editors; a client for end users and a server side | Not planned yet |
 | **MagStudio** | `odofad/MagStudio` | This: the shared documents, then the backup manager and the master menu | Documents |
 
@@ -26,7 +26,7 @@ Features still without a home are listed in [docs/project-scope-features.md](doc
 | [docs/event-folder.md](docs/event-folder.md) | How programs publish data to each other and accept it back: the `event_folder` | Proposed |
 | [docs/design-principles.md](docs/design-principles.md) | The principles every program follows | Proposed |
 | [docs/project-scope-features.md](docs/project-scope-features.md) | Who covers which feature; the designs moved out of Magvault | Moved from `odofad/database` |
-| Vitalstatistix `docs/app-health.md` | The health file every program writes (`app-health/1`) | Locked (stix, 7e05177) |
+| Vitalstatistix `docs/app-health.md` | The health file a program with a running service writes, and Vitalstatistix reads (`app-health/1`) | Locked (stix, 7e05177) |
 
 ## Licence
 

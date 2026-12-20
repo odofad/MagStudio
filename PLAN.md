@@ -79,3 +79,12 @@ Magvault's mags are already protected by its zmags. A full backup is not a repla
 5. **Shared exports:** one dataset and one Samba share with a folder per program (`docs/server-layout.md` §4), or each program its own share?
 6. **The event folder:** whether imports sit inside it, and whether it holds a link to the health file (`docs/event-folder.md`).
 7. **The master menu:** where it runs (the server console, clients, both), and whether it is a terminal screen like Magvault's.
+
+Added 20 December 2026, from the audit of the family's documents:
+
+8. **A health file for a tool that only runs now and then** (the backup manager): `/run/<app>/` goes when the run ends and at every boot. Keep it in the `logs` dataset instead (`docs/server-layout.md` §5, proposed)?
+9. **Old `db` snapshots in the health file:** nothing at amber, one fixed problem line at red (`docs/server-layout.md` §2, proposed)?
+10. **"Terminal-first" and MagPlay:** the wording for a program that is a window (`docs/design-principles.md` §4, proposed).
+11. **The client layout:** the folders for Magvault's catalogue copy, outbox and proxy cache, and where a sister client finds them (`docs/server-layout.md` §8). Magvault D41 leaves this to MagStudio.
+12. **Packaging:** is `ppa:odofad/stable`, which Vitalstatistix installs from today, the one PPA for the whole family? Magvault says "a PPA" (its D21) and MagPlay "Magvault's PPA". MagPlay's binary package is GPL version 3 or later; the others are Apache 2.0.
+13. **Backups before alpha:** Magvault D43 says backups matter once elever holds real data. Points 1 to 3 decide what stage 2 builds first.

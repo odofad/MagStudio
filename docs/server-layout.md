@@ -32,7 +32,7 @@ Status: proposed 18 December 2026. Every program in the family follows this on a
 **The `db` dataset, in every program** (from Magvault D16):
 - a snapshot every hour; 48 hourly and 30 daily kept;
 - the program's dashboard shows amber when the newest is older than 2 hours, and red when it is older than 25 hours.
-- **Open:** what the health file says. `app-health/1` has only `ok` and `problem`, with no amber, and a problem line may not hold a time or a count. Proposed: nothing at amber; at red, one fixed problem line (`db snapshot too old`).
+- The health file says nothing at amber. At red it carries one fixed problem line, `db snapshot too old` (owner, 20 December 2026). `app-health/1` has only `ok` and `problem`, and a problem line may not hold a time or a count.
 
 A program's own data datasets set their own rule (§3).
 
@@ -87,7 +87,7 @@ Only what the operating system requires lives outside the pool, always with the 
 
 **Who writes a health file.** A program with a service that stays running on a server (Magvault's serve). The folder goes when the service stops, so a stopped service reads as "not updating", which is right. MagPlay writes none: it is a program others start. Vitalstatistix writes none: it is the monitor.
 
-**Open: a tool that only runs now and then** (MagStudio's backup manager). `/run/<app>/` from `RuntimeDirectory=` is removed when the run ends, and `/run` is emptied at every boot, so its health file would read as "not updating" between runs. Vitalstatistix's spec lets the file live anywhere. Proposed: such a tool keeps its health file in its `logs` dataset (`/srv/<app>/logs/health`) and registers that path. Owner's to decide (PLAN §5).
+**A tool that only runs now and then** (MagStudio's backup manager) keeps its health file in its `logs` dataset, `/srv/<app>/logs/health`, and registers that path (owner, 20 December 2026). `/run/<app>/` from `RuntimeDirectory=` is removed when the run ends, and `/run` is emptied at every boot, so a file there would read as "not updating" between runs. Vitalstatistix's spec lets the file live anywhere. The file is mode 0644 and every folder above it lets others pass through, because stix reads it as `nobody`. The tool writes it at the end of each run, and registers a `max_age_minutes` that fits its schedule.
 
 **More accounts.** A program may need more than one account (Magvault: `magvaultclient` for uploads, `magvaultreader` for reader keys, `mg_<label>` per key from its Phase 10). Each is the program's own, made by its installer and recorded in its system-file copy.
 

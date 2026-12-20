@@ -18,6 +18,9 @@ The owner's words on 18 December 2026: "I don't want files all over the place." 
 | 2026-12-18 | Exports: a **shared export point** with a folder per program is the direction (owner: "maybe a shared export point but things drop in different subfolders"). Not locked. |
 | 2026-12-18 | Published data between programs goes through each program's **`event_folder`** (the owner's name). |
 | 2026-12-18 | The project list (`project-scope-features.md`) moves here from `odofad/database`. |
+| 2026-12-20 | A tool that only runs now and then (the backup manager) keeps its health file in its `logs` dataset, `/srv/<app>/logs/health`, not in `/run` (`docs/server-layout.md` §5). |
+| 2026-12-20 | An old `db` snapshot: the health file says nothing at amber, and one fixed problem line, `db snapshot too old`, at red (`docs/server-layout.md` §2). |
+| 2026-12-20 | "Terminal-first" for a program that is a window (MagPlay): keyboard-driven, driven by a terminal program, no terminal screen of its own (`docs/design-principles.md` §4). |
 
 ## 3. Stages
 
@@ -66,7 +69,7 @@ Magvault's mags are already protected by its zmags. A full backup is not a repla
 
 **System files travel with the data.** Each program keeps a copy of its system files (sshd blocks, sudoers rules, units, accounts and groups) in its own `config` dataset, as Magvault already plans (Magvault D18). A backup then carries everything needed to rebuild the server.
 
-**Root work.** Sends, receives and snapshots need root. MagStudio has its own root helper, with the sudo password every time, like Magvault's. It writes a health file (`/run/magstudio/health`, `app-health/1`). A missed or failed backup is a problem line there, so Vitalstatistix reports it.
+**Root work.** Sends, receives and snapshots need root. MagStudio has its own root helper, with the sudo password every time, like Magvault's. It writes a health file (`/srv/magstudio/logs/health`, `app-health/1`; decided 2026-12-20, because it only runs now and then). A missed or failed backup is a problem line there, so Vitalstatistix reports it.
 
 **Nothing moves from Magvault.** Magvault's system-file copy (D18) and adopting a moved pool (D19) stay in Magvault, because each program installs itself (decided 2026-12-18). Every program provides the same adopt step (`docs/server-layout.md` §6), and MagStudio only runs it. (Proposed by Magvault's side, 18 December 2026; this replaces the earlier proposal to move D18 and D19 here.)
 
@@ -82,9 +85,9 @@ Magvault's mags are already protected by its zmags. A full backup is not a repla
 
 Added 20 December 2026, from the audit of the family's documents:
 
-8. **A health file for a tool that only runs now and then** (the backup manager): `/run/<app>/` goes when the run ends and at every boot. Keep it in the `logs` dataset instead (`docs/server-layout.md` §5, proposed)?
-9. **Old `db` snapshots in the health file:** nothing at amber, one fixed problem line at red (`docs/server-layout.md` §2, proposed)?
-10. **"Terminal-first" and MagPlay:** the wording for a program that is a window (`docs/design-principles.md` §4, proposed).
+8. *Decided 2026-12-20 (§2):* the health file of a tool that only runs now and then.
+9. *Decided 2026-12-20 (§2):* old `db` snapshots in the health file.
+10. *Decided 2026-12-20 (§2):* "terminal-first" and MagPlay.
 11. **The client layout:** the folders for Magvault's catalogue copy, outbox and proxy cache, and where a sister client finds them (`docs/server-layout.md` §8). Magvault D41 leaves this to MagStudio.
 12. **Packaging:** is `ppa:odofad/stable`, which Vitalstatistix installs from today, the one PPA for the whole family? Magvault says "a PPA" (its D21) and MagPlay "Magvault's PPA". MagPlay's binary package is GPL version 3 or later; the others are Apache 2.0.
 13. **Backups before alpha:** Magvault D43 says backups matter once elever holds real data. Points 1 to 3 decide what stage 2 builds first.

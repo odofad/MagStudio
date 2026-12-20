@@ -1,6 +1,6 @@
 # Project scope features
 
-Moved here from `odofad/database` on 18 December 2026; this is now its home. Updated on the move with Magvault's decisions of the same day (D35–D39), and on 20 December 2026 with D36, D41 and D42.
+Moved here from `odofad/database` on 18 December 2026; this is now its home. Updated on the move with Magvault's decisions of the same day (D35–D39), and on 20 December 2026 with D36, D41 and D42. Remote zmag stations were added on 21 December 2026 (section 8).
 
 Features taken out of Magvault's plan on 18 December 2026, so that Magvault stays an archive: keep mags safe, findable and handed out. Each feature here is built as a sister project (Vitalstatistix, or another project of its own) that works **beside** Magvault, never inside it.
 
@@ -17,6 +17,7 @@ Each section keeps the design that was decided for Magvault (the `D` numbers are
 | Mouse-first desktop client (section 5) | No project yet |
 | Library: search, playback, clip lists, editors, the client Library (section 7) | **The Library sister project** (not started), tying in with Magvault |
 | Playback window: frame-accurate clip player that other programs drive (Magvault's Logging first, then the Library) | **MagPlay** (`odofad/MagPlay`), planned 18 December 2026, being built: Rust, FFmpeg, `wgpu` (Vulkan), protocol `magplay/1`. Shared by Magvault and its sisters |
+| Remote zmag stations: a second server that holds zmags and does copies there (section 8) | No project yet |
 | Family-wide rules (server layout, event folder, design principles), the backup manager for every program's data, the master menu | **MagStudio** (`odofad/MagStudio`), started 18 December 2026 |
 
 ## What a sister project can rely on
@@ -162,3 +163,24 @@ Magvault's Library became a basic file manager (Magvault decision D35): browse p
 - How an editor's clip list becomes files. Either the sister copies the clips itself from the mag folders (read-only access), or it asks the admin for a whole-mag export.
 - Whether it serves clients over Magvault's gate, or over its own connection with its own keys.
 
+## 8. Remote zmag stations (was Magvault Phase 12, moved out 21 December 2026)
+
+*Covered:* no project yet.
+
+The owner moved this out of Magvault on 21 December 2026. Magvault keeps its zmags on the server it runs on; a second station is a sister project.
+
+**The design Magvault had** (its PLAN.md "Remote zmag station"; moved from Phase 6 to Phase 12 on 16 December 2026):
+- A second server runs a zmag manager of its own.
+- It connects to the Magvault server over SSH, with keys only.
+- It reports its zmags, receives copy and restore jobs, does the transfers on its side, and updates the central database.
+- The operator sees its zmags as more zmags.
+
+**What changes outside Magvault**
+- It never writes Magvault's database. It reports through the event folder's requests and answers (D42) and reads with read access (D36), as every sister does.
+- Magvault already records a zmag's station (`zmags.station`: `local`, or a station's name) and shows a remote station's zmag as status only. Copies, imports, ejects and pool actions stay local to the Magvault server. How a station tells Magvault about its zmags and the copies it holds (a request kind, D42) is still to be designed.
+- Cold pull: when no mounted zmag holds a copy, Magvault's cold pull waits as `dock_needed`, naming a zmag that holds one. A station could answer it by copying the mag back.
+
+**Open:**
+- Whether mags travel over the network (rsync over SSH, read-only on Magvault's side) or the drives travel.
+- How a station's copies are verified, and whether they count toward Magvault's rule that a mag is evicted only with verified copies on two different zmags.
+- Which machine runs it, and who.

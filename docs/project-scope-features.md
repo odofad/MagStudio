@@ -32,7 +32,7 @@ Magvault gives outside tools seven things. None of them needs code in Magvault f
 | Read access (D36) | A program's account in `magvault-readers` reads mags, proxies and exports read-only (ACL), and a published catalogue (`magvault-catalogue/1`) instead of the live database. A remote program copies the same files with read-only rsync over SSH (on the owner's go). | magvault `docs/app-access.md` |
 | Requests and answers (D42) | From Phase 8: a program with the right writes a request file into its own `event_folder/inbox/<sender>/` (for example a pull request for a cold mag, D36) and reads the answer in `answers/<sender>/`. Applied by rule, not by a person. | PLAN.md D42, MagStudio `docs/event-folder.md` §5–6 |
 | Claims (D41) | From Phase 8: `event_folder/claims/` says who is logging which mag. Readers read it directly. | PLAN.md D41 |
-| Plain files | Mags (`YYYYMMDD_<uuid>/`; from Phase 7 `YYYYMMDD_<Location>_<Camera>_<uuid>/`, D37), `magcard.txt` (manifest and logging), ASC MHL, the 320p proxies under `proxies/`, export cards. A sister reads them; it never writes into Magvault's roots. | PLAN.md D23, "Directory layout (locked)" |
+| Plain files | Mags (`YYYYMMDD_<uuid>/`; from Phase 7 `YYYYMMDD_<Location>_<Camera>_<Kind>_<uuid>/`, D37, D40: read the date from the front and the UUID from the end), `magcard.txt` (manifest and logging), ASC MHL, the 320p proxies under `proxies/`, export cards. A sister reads them; it never writes into Magvault's roots. | PLAN.md D23, "Directory layout (locked)" |
 
 Read-only access for scripts and programs is Magvault D36 (proposed): the group `magvault-readers`, and for a program on another machine a reader key with read-only rsync (on the owner's go).
 

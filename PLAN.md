@@ -21,6 +21,7 @@ The owner's words on 18 December 2026: "I don't want files all over the place." 
 | 2026-12-20 | A tool that only runs now and then (the backup manager) keeps its health file in its `logs` dataset, `/srv/<app>/logs/health`, not in `/run` (`docs/server-layout.md` §5). |
 | 2026-12-20 | An old `db` snapshot: the health file says nothing at amber, and one fixed problem line, `db snapshot too old`, at red (`docs/server-layout.md` §2). |
 | 2026-12-20 | "Terminal-first" for a program that is a window (MagPlay): keyboard-driven, driven by a terminal program, no terminal screen of its own (`docs/design-principles.md` §4). |
+| 2026-12-22 | Shared exports: one family dataset and one Samba share, "Exports", with a folder (dataset) per program, each program writing only its own (`docs/server-layout.md` §4; open point 5). |
 
 ## 3. Stages
 
@@ -79,7 +80,7 @@ Magvault's mags are already protected by its zmags. A full backup is not a repla
 2. **Backup targets:** a backup drive, a second server, or both? Is there a second server?
 3. **Automatic:** state backups on a schedule (daily, and before every upgrade), or only when started by hand?
 4. **Magvault's D18 and D19:** keep them in Magvault, with every program providing `<app> install --adopt`, and MagStudio only running it (proposed, §4)? This replaces the earlier proposal to move them to MagStudio.
-5. **Shared exports:** one dataset and one Samba share with a folder per program (`docs/server-layout.md` §4), or each program its own share?
+5. *Decided 2026-12-22 (§2):* shared exports, one share with a folder per program.
 6. **The event folder:** whether imports sit inside it, and whether it holds a link to the health file (`docs/event-folder.md`).
 7. **The master menu:** where it runs (the server console, clients, both), and whether it is a terminal screen like Magvault's.
 

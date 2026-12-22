@@ -55,9 +55,9 @@ Large media datasets use `recordsize=1M`; databases `16K`.
 
 Magvault's `mags` may sit on another pool (Magvault D17). Its mags never change after commit, and its after-restore step reconciles them, so a separate moment for that pool in a full backup is acceptable.
 
-## 4. Shared exports (direction, not locked)
+## 4. Shared exports (decided 22 December 2026)
 
-The owner's direction on 18 December 2026: a shared export point, with each program dropping into its own folder.
+The owner's direction on 18 December 2026, decided on 22 December 2026 (PLAN §2): a shared export point, one Samba share, with each program dropping into its own folder.
 
 ```text
 <pool>/exports              → /srv/exports            one Samba share: "Exports"

@@ -1,6 +1,6 @@
 # Server layout
 
-Status: proposed 18 December 2026. Every program in the family follows this on a server, so that nothing ends up scattered and the backup manager (PLAN §4) can work without knowing any program's insides.
+Status: **locked** 22 December 2026 by the owner (proposed 18 December 2026); §8's client folders stay open. A change from here on is the owner's decision. Every program in the family follows this on a server, so that nothing ends up scattered and the backup manager (PLAN §4) can work without knowing any program's insides.
 
 ## 1. The rules
 
@@ -69,6 +69,7 @@ The owner's direction on 18 December 2026, decided on 22 December 2026 (PLAN §2
 - Each program creates and writes only its own `exports/<app>` dataset, with its own group for the people who may take from it (Magvault: `magvault-bins`).
 - It is on the main pool (§1, rule 3). A program whose media are on the main pool too can export with a ZFS block clone: instant, no extra space, still a separate copy. From media on another pool, the export is a normal copy.
 - Samba is set up by the server's admin (Magvault `docs/sop/samba-exports.md`). The program's own data, database and archive are never shared, by Samba or NFS.
+- A program's export folder is outside its own tree (`/srv/exports/<app>`, not `/srv/<app>`). Its installer creates that dataset too, and the program's settings point there (Magvault: its `bins` root, from its Phase 9).
 
 ## 5. Outside the pool
 
@@ -81,7 +82,7 @@ Only what the operating system requires lives outside the pool, always with the 
 | Health file | `/run/<app>/health` (`app-health/1`, Vitalstatistix `docs/app-health.md`), from systemd's `RuntimeDirectory=<app>`, registered in `/etc/stix/apps.d/<app>`. For a program with a service that stays running (below) |
 | Services | systemd units named `<app>-<part>.service` / `.timer` |
 | Accounts and groups | the program's own account `<app>`; groups `<app>-<purpose>` (`magvault-readers`, `magvault-bins`, …) |
-| Sudoers | one file, `/etc/sudoers.d/<app>`, for one root helper with the password every time |
+| Sudoers | one file per root helper, `/etc/sudoers.d/<app>-<purpose>`, named like the helper (Magvault: `magvault-helper`), the password every time |
 
 **Who writes a health file.** A program with a service that stays running on a server (Magvault's serve). The folder goes when the service stops, so a stopped service reads as "not updating", which is right. MagPlay writes none: it is a program others start. Vitalstatistix writes none: it is the monitor.
 
@@ -116,7 +117,7 @@ Vitalstatistix is the monitor: it has to keep working when the rest is broken. I
 
 A client (a field laptop, a logger's workstation) does not need ZFS. Programs keep their client data under the user's XDG folders (`~/.config/<app>`, `~/.local/state/<app>`, `~/.cache/<app>`), or under a configured staging path for media (Magvault's `staging`). The server layout above does not apply to clients.
 
-**Clients that share** (proposed 20 December 2026, from Magvault D41). The client layout is MagStudio's to write.
+**Clients that share** (from Magvault D41, 20 December 2026; the folders below are still open). The client layout is MagStudio's to write.
 - A client program follows the same rules as on the server: its own files only, and others read what it publishes.
 - Magvault's client holds a copy of the published catalogue, its own pending requests (its outbox) and a proxy cache.
 - A sister client on the same machine (the Library's, to come) reads Magvault's catalogue copy and proxy cache, and does not fetch its own.

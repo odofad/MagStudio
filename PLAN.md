@@ -22,6 +22,7 @@ The owner's words on 18 December 2026: "I don't want files all over the place." 
 | 2026-12-20 | An old `db` snapshot: the health file says nothing at amber, and one fixed problem line, `db snapshot too old`, at red (`docs/server-layout.md` §2). |
 | 2026-12-20 | "Terminal-first" for a program that is a window (MagPlay): keyboard-driven, driven by a terminal program, no terminal screen of its own (`docs/design-principles.md` §4). |
 | 2026-12-22 | Shared exports: one family dataset and one Samba share, "Exports", with a folder (dataset) per program, each program writing only its own (`docs/server-layout.md` §4; open point 5). |
+| 2026-12-22 | `docs/server-layout.md` and `docs/event-folder.md` are **locked** (owner, after review). At the lock: one sudoers file per root helper, `/etc/sudoers.d/<app>-<purpose>` (Magvault keeps `magvault-helper`; the owner asked for the best method); a program's export dataset is outside its tree, made by its own installer; `imports/` inside the event folder; no link to the health file there. The client folders (open point 11) stay open. |
 
 ## 3. Stages
 
@@ -81,7 +82,7 @@ Magvault's mags are already protected by its zmags. A full backup is not a repla
 3. **Automatic:** state backups on a schedule (daily, and before every upgrade), or only when started by hand?
 4. **Magvault's D18 and D19:** keep them in Magvault, with every program providing `<app> install --adopt`, and MagStudio only running it (proposed, §4)? This replaces the earlier proposal to move them to MagStudio.
 5. *Decided 2026-12-22 (§2):* shared exports, one share with a folder per program.
-6. **The event folder:** whether imports sit inside it, and whether it holds a link to the health file (`docs/event-folder.md`).
+6. *Decided 2026-12-22 (§2):* the event folder, locked: imports inside, no health link.
 7. **The master menu:** where it runs (the server console, clients, both), and whether it is a terminal screen like Magvault's.
 
 Added 20 December 2026, from the audit of the family's documents:

@@ -1,6 +1,6 @@
 # The event folder
 
-Status: proposed 18 December 2026. The name is the owner's.
+Status: **locked** 22 December 2026 by the owner (proposed 18 December 2026). The name is the owner's. A change from here on is the owner's decision.
 
 How a program in the family publishes data to other programs, and accepts data back. One folder per program, `/srv/<app>/event_folder`, its own dataset (`docs/server-layout.md` §2). Everything that crosses a program's border, in or out, goes through it. Nothing else of a program is read or written by another.
 
@@ -25,8 +25,9 @@ How a program in the family publishes data to other programs, and accepts data b
   claims/                         one file per claimed thing: who is working on it (optional, §8)
   readers/       <app>-readers    published data for any reading program (e.g. a database copy)
   <program>/     <app>-<program>  published data for one trusted program and the owner's clients, at its level
-  health         → /run/<app>/health   a link, for finding it (optional, open)
 ```
+
+`imports/` is inside the event folder, the one place others write besides their inboxes and claims (owner, 22 December 2026). The folder holds no link to the health file: Vitalstatistix finds it by its registration (`docs/server-layout.md` §5).
 
 Magvault's, as planned:
 - `events/`: Magvault D29;
@@ -53,7 +54,7 @@ See Magvault D36, D41, D42 and `docs/app-access.md`.
 
 ## 5. Inboxes and answers
 
-Proposed 18 December 2026, from Magvault D42. An import is a suggestion that a person applies. A request in an inbox is applied by the owner **by rule**, and gets an answer.
+From Magvault D42 (18 December 2026). An import is a suggestion that a person applies. A request in an inbox is applied by the owner **by rule**, and gets an answer.
 
 - **`inbox/<sender>/`**: one sender's requests. **`answers/<sender>/`**: the owner's answer to each one.
 - **`<sender>`** is the folder name. It is one of:
@@ -102,7 +103,7 @@ The same for every program. Each program keeps its own actions and fields.
 
 ## 8. Claims
 
-Proposed 20 December 2026, from Magvault D41. Optional: for a program where one person at a time works on a thing (Magvault: one logger per mag).
+From Magvault D41 (20 December 2026). Optional: for a program where one person at a time works on a thing (Magvault: one logger per mag).
 
 - **`claims/`** holds one file per claimed thing, `<name>.claim` (`<app>-claim/<N>`): who holds it, since when, and until when.
 - **The filesystem is the referee.** A claim is made by creating its file only if it does not exist yet. The first wins. Claims work while the owning program is stopped.
@@ -113,7 +114,7 @@ Proposed 20 December 2026, from Magvault D41. Optional: for a program where one 
 
 Magvault's lease is 4 hours by default, renewed every 15 minutes; expired files move to `claims/expired/`.
 
-## 9. Open (owner)
+## 9. Decided at the lock (owner, 22 December 2026)
 
-- Whether `imports/` sits inside the event folder, being the one place others write, or in its own dataset beside it. (Proposed: inside.)
-- Whether the event folder holds a link to the health file. (The health file itself stays in `/run/<app>/health`, as Vitalstatistix's locked spec requires.)
+- `imports/` sits inside the event folder, not in a dataset of its own.
+- No link to the health file. The health file stays in `/run/<app>/health`, as Vitalstatistix's locked spec requires, and is found by its registration.

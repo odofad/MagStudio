@@ -70,8 +70,6 @@ The owner's direction on 18 December 2026, decided on 22 December 2026 (PLAN §2
 - It is on the main pool (§1, rule 3). A program whose media are on the main pool too can export with a ZFS block clone: instant, no extra space, still a separate copy. From media on another pool, the export is a normal copy.
 - Samba is set up by the server's admin (Magvault `docs/sop/samba-exports.md`). The program's own data, database and archive are never shared, by Samba or NFS.
 
-**Open:** one share for all programs, or a share per program.
-
 ## 5. Outside the pool
 
 Only what the operating system requires lives outside the pool, always with the same names:
